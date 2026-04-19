@@ -10,15 +10,17 @@ Build a production-grade enterprise Progressive Web App for placement intelligen
 - First priority: full frame-based UI and navigation
 - Visual direction: minimal like Apple + Notion, but professional
 - Phase 2 priority: analytics drill-downs, persistent filters, guided navigation, share links, and exports
+- Phase 3 priority: real Supabase data, saved faculty tools, performance improvements, and final PWA polish
 
 ## Architecture Decisions
 - Frontend: React + Tailwind + Framer Motion with route-based sections and frame-style experiences
-- Backend: FastAPI API layer with schema-aware Excel ingestion/runtime querying, ready for Supabase PostgreSQL connection once Transaction Pooler URI is provided
-- Data strategy: active workbook source is the uploaded Excel `Companies` sheet (164 columns) with exact column preservation in API responses
-- PWA baseline: manifest, service worker registration, offline fallback page, installable shell assets
-- UI system: Swiss high-contrast light theme, Outfit + Manrope typography, dense enterprise cards, sticky header, test-id coverage
+- Backend: FastAPI API layer used for dataset status, import utilities, comparison/skill-match helpers, and DB-backed fallbacks
+- Database: Supabase PostgreSQL via Transaction Pooler URI, with `public.company` created from the uploaded workbook
+- Data strategy: frontend now reads real company data through Supabase client hooks; backend also points to the same Supabase table
+- PWA baseline: manifest, service worker registration, offline fallback page, install prompt banner, installable shell assets
 - State architecture: central filter context with URL query persistence plus localStorage backup for cross-route continuity
-- Export architecture: client-side CSV generation for filtered company lists and comparison tables
+- Export architecture: client-side CSV generation for filtered company lists, comparison tables, and faculty briefing packs
+- Performance architecture: lazy-loaded routes, debounced Supabase search/filtering, in-memory company cache, pagination-ready data hooks
 
 ## User Personas
 - Students evaluating company fit and preparation strategy
@@ -31,7 +33,7 @@ Build a production-grade enterprise Progressive Web App for placement intelligen
 - Provide comparison and rule-based skill mapping
 - Provide analytics for company distribution and hiring/work patterns
 - Deliver premium responsive PWA UX with full-height frame-based sections
-- Keep filters, comparisons, and exports async-ready for later Supabase integration
+- Keep filters, comparisons, exports, and data hooks async-ready for live Supabase usage
 
 ## What's Been Implemented
 ### 2026-04-19 — Phase 1
@@ -57,28 +59,37 @@ Build a production-grade enterprise Progressive Web App for placement intelligen
 - Replaced unstable chart sizing with measured chart containers for more reliable analytics rendering
 - Self-tested Phase 2 flows: drill-down filtering, filtered explorer handoff, comparison share links, both CSV exports, and company-detail guided navigation
 
+### 2026-04-19 — Phase 3 Real Data + Final Intelligence Layer
+- Added Supabase environment configuration to frontend and backend
+- Created and ran workbook-to-Supabase importer, populating `public.company` with 10 rows and 164 exact columns
+- Switched main frontend read flows to real Supabase hooks: `useCompanies`, `useFilteredCompanies`, `useCompany`, plus debounced query behavior and in-memory caching
+- Confirmed backend now reports `database_configured=true` and `database_table_ready=true`
+- Added saved filter presets for faculty workflows and saved comparison workspaces with localStorage + URL restore
+- Added one-click faculty briefing pack CSV export containing key metrics, top companies, filtered company list, and comparison snapshot
+- Added install prompt UI and lazy-loaded route bundles for better PWA/performance readiness
+- Fixed compare share-link clipboard fallback after testing-agent regression report
+- Completed regression testing on real-data flows, exports, analytics drill-downs, comparison workspaces, and company-detail Supabase reads
+
 ## Current Data/Integration State
-- App is functioning against the uploaded Excel workbook as the active live source
-- Supabase live connection is pending the user’s Transaction Pooler URI
+- App is now connected to Supabase and reads live data from `public.company`
+- Backend and frontend are both aligned to the same real dataset
 
 ## Prioritized Backlog
 ### P0
-- Connect Supabase/PostgreSQL using the user-provided Transaction Pooler URI
-- Create tracked migration/import flow to populate `public.company` in Supabase
-- Switch API reads from workbook source to `public.company` queries once connected
+- Add stronger loading skeleton variants for list-heavy states
+- Expand saved faculty briefing packs into downloadable PDF-ready structures if needed
 
 ### P1
-- Add richer analytics drill-down combinations and multi-filter chart interactions
+- Add richer analytics drill-down combinations and optional tech-stack-specific filters
 - Add faculty-facing export presets and scheduled reporting flows
 - Improve company detail current-section banner synchronization edge cases in very fast scroll transitions
 
 ### P2
-- Add saved comparison presets and shareable faculty review boards
+- Add saved comparison review boards for teams/faculty cohorts
 - Add workbook management/history for repeated uploads
 - Add advanced mobile gesture polish and presentation/export options beyond CSV
 
 ## Next Tasks
-- Receive Supabase Transaction Pooler URI
-- Wire DATABASE_URL and Alembic migration flow
-- Import exact company schema into `public.company`
-- Point APIs to Supabase-backed reads and validate end-to-end
+- Deepen analytics combinations for more faculty-grade scenario analysis
+- Add richer skeleton states and optional pagination controls for larger datasets
+- Add PDF-ready briefing output if you want printable faculty packets

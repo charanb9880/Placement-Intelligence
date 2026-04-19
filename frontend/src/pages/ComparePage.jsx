@@ -79,6 +79,29 @@ export default function ComparePage() {
     return `${window.location.origin}/compare?c1=${encodeURIComponent(leftCompanyId)}&c2=${encodeURIComponent(rightCompanyId)}`;
   }, [leftCompanyId, rightCompanyId]);
 
+  const handleShareLink = async () => {
+    if (!shareUrl) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareState("Comparison link copied.");
+      return;
+    } catch {
+      const tempInput = document.createElement("textarea");
+      tempInput.value = shareUrl;
+      tempInput.setAttribute("readonly", "true");
+      tempInput.style.position = "absolute";
+      tempInput.style.left = "-9999px";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      const copied = document.execCommand("copy");
+      document.body.removeChild(tempInput);
+      setShareState(copied ? "Comparison link copied." : `Share this link: ${shareUrl}`);
+    }
+  };
+
   return (
     <div className="space-y-8" data-testid="compare-page">
       <div className="max-w-3xl">
@@ -130,10 +153,7 @@ export default function ComparePage() {
       </div>
 
       <div className="flex flex-wrap gap-3" data-testid="compare-action-row">
-        <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="compare-share-link-button" disabled={!shareUrl} onClick={async () => {
-          await navigator.clipboard.writeText(shareUrl);
-          setShareState("Comparison link copied.");
-        }} variant="outline">
+        <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="compare-share-link-button" disabled={!shareUrl} onClick={handleShareLink} variant="outline">
           <Copy className="mr-2 h-4 w-4" /> Share comparison link
         </Button>
         <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="compare-export-button" disabled={!comparison} onClick={() => exportComparisonCsv(comparison, COMPARISON_SECTIONS)} variant="outline">
