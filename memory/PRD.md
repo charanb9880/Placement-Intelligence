@@ -11,6 +11,7 @@ Build a production-grade enterprise Progressive Web App for placement intelligen
 - Visual direction: minimal like Apple + Notion, but professional
 - Phase 2 priority: analytics drill-downs, persistent filters, guided navigation, share links, and exports
 - Phase 3 priority: real Supabase data, saved faculty tools, performance improvements, and final PWA polish
+- Phase 4 priority: faculty review boards, reusable dashboards, PDF exports, skeletons, and final committee-grade UX
 
 ## Architecture Decisions
 - Frontend: React + Tailwind + Framer Motion with route-based sections and frame-style experiences
@@ -19,13 +20,14 @@ Build a production-grade enterprise Progressive Web App for placement intelligen
 - Data strategy: frontend now reads real company data through Supabase client hooks; backend also points to the same Supabase table
 - PWA baseline: manifest, service worker registration, offline fallback page, install prompt banner, installable shell assets
 - State architecture: central filter context with URL query persistence plus localStorage backup for cross-route continuity
-- Export architecture: client-side CSV generation for filtered company lists, comparison tables, and faculty briefing packs
-- Performance architecture: lazy-loaded routes, debounced Supabase search/filtering, in-memory company cache, pagination-ready data hooks
+- Faculty architecture: localStorage-backed review boards, saved dashboards, saved comparison workspaces, and CSV/PDF-ready export flows
+- Performance architecture: lazy-loaded routes, debounced Supabase search/filtering, in-memory company cache, pagination-ready data hooks, and skeleton loading states
 
 ## User Personas
 - Students evaluating company fit and preparation strategy
 - Faculty guiding placements using structured evidence
 - Placement/admin teams reviewing category, hiring, and employer signals
+- Placement committees creating reusable boards, dashboards, and briefing artifacts for panel decisions
 
 ## Core Requirements (Static)
 - Preserve company schema exactly; no hardcoded company records
@@ -70,14 +72,23 @@ Build a production-grade enterprise Progressive Web App for placement intelligen
 - Fixed compare share-link clipboard fallback after testing-agent regression report
 - Completed regression testing on real-data flows, exports, analytics drill-downs, comparison workspaces, and company-detail Supabase reads
 
+### 2026-04-19 — Phase 4 Final Intelligence & Faculty Layer
+- Added `/faculty/review-boards` with board creation, board storage, filtered company selection, board-level metrics, hiring signals, risk indicators, and CSV/PDF exports
+- Added reusable dashboard saving/sharing for analytics states via localStorage-backed dashboard records and shareable links
+- Upgraded PDF export from placeholder to print-ready faculty output for analytics summaries, comparison reports, and review boards
+- Added skeleton loaders for company list and company detail loading states
+- Added final navigation polish with Faculty Boards route, tighter header behavior, and committee-grade access to new modules
+- Preserved all prior systems without changing schema or introducing fake data
+
 ## Current Data/Integration State
-- App is now connected to Supabase and reads live data from `public.company`
-- Backend and frontend are both aligned to the same real dataset
+- App is connected to Supabase and reads live data from `public.company`
+- Backend and frontend are aligned to the same real dataset
+- Faculty layer now includes boards, dashboards, CSV exports, and print-ready PDF flows
 
 ## Prioritized Backlog
 ### P0
-- Add stronger loading skeleton variants for list-heavy states
-- Expand saved faculty briefing packs into downloadable PDF-ready structures if needed
+- Add richer PDF styling for multi-page faculty packets if needed
+- Add additional skeleton variants for analytics drill-down subpanels
 
 ### P1
 - Add richer analytics drill-down combinations and optional tech-stack-specific filters
@@ -87,9 +98,9 @@ Build a production-grade enterprise Progressive Web App for placement intelligen
 ### P2
 - Add saved comparison review boards for teams/faculty cohorts
 - Add workbook management/history for repeated uploads
-- Add advanced mobile gesture polish and presentation/export options beyond CSV
+- Add advanced mobile gesture polish and presentation/export options beyond CSV/PDF
 
 ## Next Tasks
 - Deepen analytics combinations for more faculty-grade scenario analysis
-- Add richer skeleton states and optional pagination controls for larger datasets
-- Add PDF-ready briefing output if you want printable faculty packets
+- Expand print styling into multi-page briefing packets if required
+- Add richer skeleton/empty-state variants for every heavy data view

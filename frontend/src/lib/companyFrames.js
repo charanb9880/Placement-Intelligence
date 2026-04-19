@@ -24,6 +24,7 @@ export const NAV_ITEMS = [
   { label: "Compare", path: "/compare" },
   { label: "Skill Mapping", path: "/skill-mapping" },
   { label: "Analytics", path: "/analytics" },
+  { label: "Faculty Boards", path: "/faculty/review-boards" },
 ];
 
 export const VISUALS = {

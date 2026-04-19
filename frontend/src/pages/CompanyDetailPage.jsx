@@ -3,6 +3,7 @@ import { ArrowRight, Dot } from "lucide-react";
 import { useParams } from "react-router-dom";
 
 import CompanyFrameSection from "@/components/CompanyFrameSection";
+import DataSkeleton from "@/components/DataSkeleton";
 import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import useCompany from "@/hooks/useCompany";
@@ -64,7 +65,7 @@ export default function CompanyDetailPage() {
   }, [company]);
 
   if (loading) {
-    return <PageState description="Loading the 10-frame company detail experience." loading testId="company-detail-loading-state" title="Preparing company detail" />;
+    return <DataSkeleton type="detail" />;
   }
 
   if (error) {

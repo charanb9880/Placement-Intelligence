@@ -5,13 +5,14 @@ import ActiveFilterChips from "@/components/ActiveFilterChips";
 import AnalyticsCharts from "@/components/AnalyticsCharts";
 import PageState from "@/components/PageState";
 import SavedFilterPresets from "@/components/SavedFilterPresets";
+import SavedDashboards from "@/components/SavedDashboards";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_FILTERS } from "@/context/FilterContext";
 import useFilteredCompanies from "@/hooks/useFilteredCompanies";
 import usePlacementFilters from "@/hooks/usePlacementFilters";
 import { fetchDatasetStatus } from "@/lib/api";
 import { buildAnalyticsFromCompanies } from "@/lib/analytics";
-import { exportFacultyBriefingCsv } from "@/lib/exporters";
+import { exportFacultyBriefingCsv, openFacultyPdfReport } from "@/lib/exporters";
 
 
 export default function AnalyticsPage() {
@@ -36,6 +37,19 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     loadAnalytics();
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const dashboardId = params.get("dashboard");
+    if (!dashboardId) {
+      return;
+    }
+    const dashboards = JSON.parse(window.localStorage.getItem("placement-saved-dashboards-v1") || "[]");
+    const dashboard = dashboards.find((item) => String(item.id) === dashboardId);
+    if (dashboard?.filters) {
+      updateManyFilters(dashboard.filters);
+    }
   }, []);
 
   const analytics = useMemo(() => buildAnalyticsFromCompanies(companies), [companies]);
@@ -93,10 +107,17 @@ export default function AnalyticsPage() {
           }} variant="outline">
             <FileDown className="mr-2 h-4 w-4" /> Export faculty briefing pack
           </Button>
+          <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="analytics-pdf-export-button" onClick={() => {
+            const workspaces = JSON.parse(window.localStorage.getItem("placement-comparison-workspaces-v1") || "[]");
+            openFacultyPdfReport({ title: "Faculty Analytics Briefing", description: "Print-ready placement intelligence summary.", analytics, companies, comparison: workspaces[0]?.comparison || null });
+          }} variant="outline">
+            <FileDown className="mr-2 h-4 w-4" /> Export PDF
+          </Button>
         </div>
       </div>
 
       <SavedFilterPresets filters={filters} onApplyPreset={updateManyFilters} />
+      <SavedDashboards buildDashboardUrl={(dashboardFilters, dashboardId) => `${buildRouteTarget("/analytics", dashboardFilters)}${buildRouteTarget("/analytics", dashboardFilters).includes("?") ? "&" : "?"}dashboard=${dashboardId}`} filters={filters} onApplyDashboard={(dashboard) => updateManyFilters(dashboard.filters)} />
 
       <AnalyticsCharts activeFilters={filters} analytics={analytics} onFilterSelect={handleFilterSelect} />
     </div>

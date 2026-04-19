@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CompanyCard from "@/components/CompanyCard";
+import DataSkeleton from "@/components/DataSkeleton";
 import FilterPanel from "@/components/FilterPanel";
 import PageState from "@/components/PageState";
 import SavedFilterPresets from "@/components/SavedFilterPresets";
@@ -65,7 +66,7 @@ export default function ExplorePage() {
 
       <SavedFilterPresets filters={filters} onApplyPreset={updateManyFilters} />
 
-      {loading ? <PageState description="Refreshing search results and filter options." loading testId="explore-loading-state" title="Loading companies" /> : null}
+      {loading ? <DataSkeleton /> : null}
       {!loading && error ? <PageState actionLabel="Try again" description={error} onAction={resetFilters} testId="explore-error-state" title="Explore results could not load" /> : null}
 
       {!loading && !error ? <div className="flex items-center justify-between gap-4" data-testid="explore-results-summary">

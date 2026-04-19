@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CompanyCard from "@/components/CompanyCard";
+import DataSkeleton from "@/components/DataSkeleton";
 import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_FILTERS } from "@/context/FilterContext";
@@ -24,7 +25,7 @@ export default function CategoriesPage() {
   }, [companies]);
 
   if (loading) {
-    return <PageState description="Loading the company category clusters." loading testId="categories-loading-state" title="Preparing categories" />;
+    return <DataSkeleton />;
   }
 
   if (error) {

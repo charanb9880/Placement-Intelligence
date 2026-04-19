@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { fetchComparison } from "@/lib/api";
 import { COMPARISON_SECTIONS } from "@/lib/companyFrames";
-import { exportComparisonCsv } from "@/lib/exporters";
+import { exportComparisonCsv, openFacultyPdfReport } from "@/lib/exporters";
 
 
 export default function ComparePage() {
@@ -159,8 +159,8 @@ export default function ComparePage() {
         <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="compare-export-button" disabled={!comparison} onClick={() => exportComparisonCsv(comparison, COMPARISON_SECTIONS)} variant="outline">
           <Download className="mr-2 h-4 w-4" /> Export comparison CSV
         </Button>
-        <Button className="rounded-full border-zinc-300 bg-white text-zinc-500 hover:bg-zinc-100" data-testid="compare-pdf-placeholder-button" disabled variant="outline">
-          <FileText className="mr-2 h-4 w-4" /> PDF export placeholder
+        <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="compare-pdf-export-button" disabled={!comparison} onClick={() => openFacultyPdfReport({ title: "Comparison Report", description: "Print-ready comparison for faculty review.", companies: [comparison?.left_company, comparison?.right_company].filter(Boolean), comparison })} variant="outline">
+          <FileText className="mr-2 h-4 w-4" /> Export PDF
         </Button>
       </div>
 

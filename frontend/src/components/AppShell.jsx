@@ -8,7 +8,7 @@ import usePlacementFilters from "@/hooks/usePlacementFilters";
 
 
 const linkClasses = ({ isActive }) =>
-  `whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors ${
+  `whitespace-nowrap rounded-full border px-3 py-2 text-[13px] transition-colors ${
     isActive
       ? "border-zinc-900 bg-zinc-950 text-white"
       : "border-zinc-200 bg-white/70 text-zinc-600 hover:border-zinc-900 hover:text-zinc-950"
@@ -37,7 +37,7 @@ export default function AppShell({ children }) {
             </div>
           </div>
 
-          <nav className="flex flex-nowrap gap-2 overflow-x-auto xl:justify-center" data-testid="global-navigation">
+          <nav className="flex flex-nowrap gap-2 overflow-x-auto" data-testid="global-navigation">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.path}
@@ -56,7 +56,7 @@ export default function AppShell({ children }) {
             data-testid="dataset-mode-indicator"
           >
             <DatabaseZap className="h-4 w-4 text-[#0055ff]" />
-            Frame-based, schema-driven placement intelligence
+            Schema-driven placement intelligence
           </div>
         </div>
       </motion.header>
