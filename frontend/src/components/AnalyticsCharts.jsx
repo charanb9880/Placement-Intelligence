@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -5,7 +6,6 @@ import {
   Cell,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -19,6 +19,32 @@ import { ANALYTICS_FILTER_MAP } from "@/lib/analytics";
 
 
 const palette = buildChartPalette();
+
+
+function ChartViewport({ children, testId }) {
+  const ref = useRef(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+      setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="h-72 min-w-0" data-testid={testId} ref={ref}>
+      {size.width > 40 && size.height > 40 ? children(size) : <div className="flex h-full items-center justify-center text-sm text-zinc-400">Preparing chart…</div>}
+    </div>
+  );
+}
 
 
 export default function AnalyticsCharts({ activeFilters, analytics, onFilterSelect }) {
@@ -71,9 +97,9 @@ export default function AnalyticsCharts({ activeFilters, analytics, onFilterSele
             ) : null}
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="h-72 min-w-0" data-testid={`analytics-pie-${section.key}`}>
-                <ResponsiveContainer height="100%" minWidth={0} width="100%">
-                  <PieChart>
+              <ChartViewport testId={`analytics-pie-${section.key}`}>
+                {({ width, height }) => (
+                  <PieChart height={height} width={width}>
                     <Pie data={chartData} dataKey="value" nameKey="label" onClick={(entry) => filterKey && onFilterSelect(filterKey, readChartLabel(entry))} outerRadius={92} innerRadius={52}>
                       {chartData.map((entry, entryIndex) => (
                         <Cell fill={palette[entryIndex % palette.length]} key={`${entry.label}-${entryIndex}`} />
@@ -81,20 +107,20 @@ export default function AnalyticsCharts({ activeFilters, analytics, onFilterSele
                     </Pie>
                     <Tooltip />
                   </PieChart>
-                </ResponsiveContainer>
-              </div>
+                )}
+              </ChartViewport>
 
-              <div className="h-72 min-w-0" data-testid={`analytics-bar-${section.key}`}>
-                <ResponsiveContainer height="100%" minWidth={0} width="100%">
-                  <BarChart data={chartData} margin={{ top: 16, right: 8, left: -12, bottom: 32 }}>
+              <ChartViewport testId={`analytics-bar-${section.key}`}>
+                {({ width, height }) => (
+                  <BarChart data={chartData} height={height} margin={{ top: 16, right: 8, left: -12, bottom: 32 }} width={width}>
                     <CartesianGrid stroke="#ececf0" vertical={false} />
                     <XAxis angle={-18} dataKey="shortLabel" interval={0} textAnchor="end" tick={{ fill: "#71717a", fontSize: 11 }} />
                     <YAxis tick={{ fill: "#71717a", fontSize: 12 }} />
                     <Tooltip />
                     <Bar dataKey="value" fill={palette[index % palette.length]} onClick={(entry) => filterKey && onFilterSelect(filterKey, readChartLabel(entry))} radius={[8, 8, 0, 0]} />
                   </BarChart>
-                </ResponsiveContainer>
-              </div>
+                )}
+              </ChartViewport>
             </div>
           </CardContent>
         </Card>

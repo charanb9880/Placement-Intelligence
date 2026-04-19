@@ -20,8 +20,8 @@ import { exportComparisonCsv } from "@/lib/exporters";
 export default function ComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [companies, setCompanies] = useState([]);
-  const [leftCompanyId, setLeftCompanyId] = useState(searchParams.get("c1") || "");
-  const [rightCompanyId, setRightCompanyId] = useState(searchParams.get("c2") || "");
+  const [leftCompanyId, setLeftCompanyId] = useState(searchParams.get("c1") || searchParams.get("left") || "");
+  const [rightCompanyId, setRightCompanyId] = useState(searchParams.get("c2") || searchParams.get("right") || "");
   const [comparison, setComparison] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,8 +45,8 @@ export default function ComparePage() {
   }, []);
 
   useEffect(() => {
-    setLeftCompanyId(searchParams.get("c1") || "");
-    setRightCompanyId(searchParams.get("c2") || "");
+    setLeftCompanyId(searchParams.get("c1") || searchParams.get("left") || "");
+    setRightCompanyId(searchParams.get("c2") || searchParams.get("right") || "");
   }, [searchParams]);
 
   useEffect(() => {
@@ -82,7 +82,9 @@ export default function ComparePage() {
   useEffect(() => {
     if (leftCompanyId && rightCompanyId) {
       runComparison();
+      return;
     }
+    setComparison(null);
   }, [leftCompanyId, rightCompanyId]);
 
   const shareUrl = useMemo(() => {
