@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Compass, DatabaseZap } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
+import InstallPromptBanner from "@/components/InstallPromptBanner";
 import { NAV_ITEMS } from "@/lib/companyFrames";
 import usePlacementFilters from "@/hooks/usePlacementFilters";
 
@@ -60,7 +61,10 @@ export default function AppShell({ children }) {
         </div>
       </motion.header>
 
-      <main className="mx-auto max-w-7xl px-6 pb-16 pt-8 lg:px-10">{children}</main>
+      <main className="mx-auto max-w-7xl px-6 pb-16 pt-8 lg:px-10">
+        <InstallPromptBanner />
+        {children}
+      </main>
     </div>
   );
 }

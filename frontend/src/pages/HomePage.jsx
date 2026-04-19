@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Database, Layers3, Search, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -7,8 +7,10 @@ import CompanyCard from "@/components/CompanyCard";
 import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import useCompanies from "@/hooks/useCompanies";
 import usePlacementFilters from "@/hooks/usePlacementFilters";
-import { fetchAnalytics, fetchCompanies, fetchDatasetStatus } from "@/lib/api";
+import { fetchDatasetStatus } from "@/lib/api";
+import { buildAnalyticsFromCompanies } from "@/lib/analytics";
 import { HOME_INSIGHT_FIELDS, VISUALS } from "@/lib/companyFrames";
 
 
@@ -27,24 +29,19 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { buildRouteTarget } = usePlacementFilters();
   const [search, setSearch] = useState("");
-  const [analytics, setAnalytics] = useState(null);
   const [datasetStatus, setDatasetStatus] = useState(null);
-  const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { allCompanies, sourceCompanies, loading: companyLoading, error: companyError } = useCompanies({ filters: { sort_by: "brand_value" }, pageSize: 1000 });
+  const analytics = useMemo(() => buildAnalyticsFromCompanies(sourceCompanies), [sourceCompanies]);
+  const companies = useMemo(() => allCompanies.slice(0, 4), [allCompanies]);
 
   const loadHome = async () => {
     setLoading(true);
     setError("");
     try {
-      const [analyticsData, datasetData, companyData] = await Promise.all([
-        fetchAnalytics(),
-        fetchDatasetStatus(),
-        fetchCompanies({ sortBy: "brand_value" }),
-      ]);
-      setAnalytics(analyticsData);
+      const datasetData = await fetchDatasetStatus();
       setDatasetStatus(datasetData);
-      setCompanies(companyData.items || []);
     } catch (loadError) {
       setError(loadError.message || "Unable to load the home experience right now.");
     } finally {
@@ -56,12 +53,12 @@ export default function HomePage() {
     loadHome();
   }, []);
 
-  if (loading) {
+  if (loading || companyLoading) {
     return <PageState description="Loading company signals, schema stats, and hero insights." loading testId="home-loading-state" title="Preparing the home frames" />;
   }
 
-  if (error) {
-    return <PageState actionLabel="Retry" description={error} onAction={loadHome} testId="home-error-state" title="Home data could not load" />;
+  if (error || companyError) {
+    return <PageState actionLabel="Retry" description={error || companyError} onAction={loadHome} testId="home-error-state" title="Home data could not load" />;
   }
 
   return (

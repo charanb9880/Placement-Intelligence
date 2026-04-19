@@ -12,6 +12,8 @@ def test_dataset_status_returns_metadata_and_schema(api_client, base_url):
     assert len(data["columns"]) == 164
     assert isinstance(data.get("available_sheets"), list)
     assert data["row_count"] > 0
+    assert data["database_configured"] is True
+    assert data["database_table_ready"] is True
 
 
 # Company listing and filters

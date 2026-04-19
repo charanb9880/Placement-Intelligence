@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, FileDown } from "lucide-react";
 
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import AnalyticsCharts from "@/components/AnalyticsCharts";
 import PageState from "@/components/PageState";
+import SavedFilterPresets from "@/components/SavedFilterPresets";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_FILTERS } from "@/context/FilterContext";
+import useFilteredCompanies from "@/hooks/useFilteredCompanies";
 import usePlacementFilters from "@/hooks/usePlacementFilters";
-import { fetchCompanies, fetchDatasetStatus } from "@/lib/api";
+import { fetchDatasetStatus } from "@/lib/api";
 import { buildAnalyticsFromCompanies } from "@/lib/analytics";
+import { exportFacultyBriefingCsv } from "@/lib/exporters";
 
 
 export default function AnalyticsPage() {
-  const { buildRouteTarget, filters, updateFilter } = usePlacementFilters();
-  const [companies, setCompanies] = useState([]);
+  const { buildRouteTarget, filters, updateFilter, updateManyFilters } = usePlacementFilters();
+  const { allCompanies: companies, loading: companiesLoading, error: companiesError } = useFilteredCompanies(filters, { pageSize: 1000 });
   const [datasetStatus, setDatasetStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,8 +25,7 @@ export default function AnalyticsPage() {
     setLoading(true);
     setError("");
     try {
-      const [companyData, datasetData] = await Promise.all([fetchCompanies(filters), fetchDatasetStatus()]);
-      setCompanies(companyData.items || []);
+      const datasetData = await fetchDatasetStatus();
       setDatasetStatus(datasetData);
     } catch (loadError) {
       setError(loadError.message || "Unable to load analytics right now.");
@@ -34,7 +36,7 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     loadAnalytics();
-  }, [filters]);
+  }, []);
 
   const analytics = useMemo(() => buildAnalyticsFromCompanies(companies), [companies]);
 
@@ -42,12 +44,12 @@ export default function AnalyticsPage() {
     updateFilter(key, filters[key] === value ? DEFAULT_FILTERS[key] : value);
   };
 
-  if (loading) {
+  if (loading || companiesLoading) {
     return <PageState description="Loading category, hiring, profitability, and work mode analytics." loading testId="analytics-loading-state" title="Preparing analytics" />;
   }
 
-  if (error) {
-    return <PageState actionLabel="Retry" description={error} onAction={loadAnalytics} testId="analytics-error-state" title="Analytics could not load" />;
+  if (error || companiesError) {
+    return <PageState actionLabel="Retry" description={error || companiesError} onAction={loadAnalytics} testId="analytics-error-state" title="Analytics could not load" />;
   }
 
   return (
@@ -79,12 +81,22 @@ export default function AnalyticsPage() {
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <ActiveFilterChips filters={filters} onClear={(key) => updateFilter(key, DEFAULT_FILTERS[key])} />
-        <Button asChild className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="analytics-open-filtered-explore-button" variant="outline">
-          <a href={buildRouteTarget("/explore")}>
-            Open filtered explorer <ArrowRight className="ml-2 h-4 w-4" />
-          </a>
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="analytics-open-filtered-explore-button" variant="outline">
+            <a href={buildRouteTarget("/explore")}>
+              Open filtered explorer <ArrowRight className="ml-2 h-4 w-4" />
+            </a>
+          </Button>
+          <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="analytics-briefing-export-button" onClick={() => {
+            const workspaces = JSON.parse(window.localStorage.getItem("placement-comparison-workspaces-v1") || "[]");
+            exportFacultyBriefingCsv({ analytics, companies, comparison: workspaces[0]?.comparison || null });
+          }} variant="outline">
+            <FileDown className="mr-2 h-4 w-4" /> Export faculty briefing pack
+          </Button>
+        </div>
       </div>
+
+      <SavedFilterPresets filters={filters} onApplyPreset={updateManyFilters} />
 
       <AnalyticsCharts activeFilters={filters} analytics={analytics} onFilterSelect={handleFilterSelect} />
     </div>

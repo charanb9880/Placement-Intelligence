@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Download } from "lucide-react";
 
 import ActiveFilterChips from "@/components/ActiveFilterChips";
@@ -6,33 +6,14 @@ import CompanyCard from "@/components/CompanyCard";
 import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_FILTERS } from "@/context/FilterContext";
+import useFilteredCompanies from "@/hooks/useFilteredCompanies";
 import usePlacementFilters from "@/hooks/usePlacementFilters";
-import { fetchCompanies } from "@/lib/api";
 import { exportFilteredCompaniesCsv } from "@/lib/exporters";
 
 
 export default function CategoriesPage() {
   const { filters, resetFilters, updateFilter } = usePlacementFilters();
-  const [companies, setCompanies] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const loadCompanies = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const data = await fetchCompanies(filters);
-        setCompanies(data.items || []);
-      } catch (loadError) {
-        setError(loadError.message || "Unable to load categories right now.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadCompanies();
-  }, [filters]);
+  const { allCompanies: companies, loading, error } = useFilteredCompanies(filters, { pageSize: 1000 });
 
   const groupedCompanies = useMemo(() => {
     return companies.reduce((groups, company) => {
@@ -47,7 +28,7 @@ export default function CategoriesPage() {
   }
 
   if (error) {
-    return <PageState actionLabel="Retry" description={error} onAction={() => window.location.reload()} testId="categories-error-state" title="Categories could not load" />;
+    return <PageState actionLabel="Retry" description={error} onAction={resetFilters} testId="categories-error-state" title="Categories could not load" />;
   }
 
   return (

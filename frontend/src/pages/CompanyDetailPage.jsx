@@ -5,18 +5,17 @@ import { useParams } from "react-router-dom";
 import CompanyFrameSection from "@/components/CompanyFrameSection";
 import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
-import { fetchCompany } from "@/lib/api";
+import useCompany from "@/hooks/useCompany";
 import { COMPANY_FRAME_SECTIONS } from "@/lib/companyFrames";
+import { buildCompanyHighlights } from "@/lib/highlights";
 
 
 export default function CompanyDetailPage() {
   const { companyId } = useParams();
-  const [company, setCompany] = useState(null);
-  const [highlights, setHighlights] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { company, loading, error } = useCompany(companyId);
   const [activeSectionId, setActiveSectionId] = useState(COMPANY_FRAME_SECTIONS[0].id);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const highlights = buildCompanyHighlights(company || {});
 
   const getRelativeTop = (container, element) => {
     const containerBox = container.getBoundingClientRect();
@@ -31,24 +30,6 @@ export default function CompanyDetailPage() {
       container.scrollTo({ top: getRelativeTop(container, section), behavior: "smooth" });
     }
   };
-
-  const loadCompany = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchCompany(companyId);
-      setCompany(data.company);
-      setHighlights(data.highlights);
-    } catch (loadError) {
-      setError(loadError.message || "Unable to load this company right now.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadCompany();
-  }, [companyId]);
 
   useEffect(() => {
     const container = document.querySelector('[data-testid="company-detail-frame-container"]');
@@ -87,7 +68,7 @@ export default function CompanyDetailPage() {
   }
 
   if (error) {
-    return <PageState actionLabel="Retry" description={error} onAction={loadCompany} testId="company-detail-error-state" title="Company detail could not load" />;
+    return <PageState actionLabel="Retry" description={error} onAction={() => window.location.reload()} testId="company-detail-error-state" title="Company detail could not load" />;
   }
 
   return (

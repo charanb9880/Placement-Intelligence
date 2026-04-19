@@ -4,7 +4,9 @@ import { useSearchParams } from "react-router-dom";
 
 import ComparisonTable from "@/components/ComparisonTable";
 import PageState from "@/components/PageState";
+import SavedComparisonWorkspaces from "@/components/SavedComparisonWorkspaces";
 import { Button } from "@/components/ui/button";
+import useCompanies from "@/hooks/useCompanies";
 import {
   Select,
   SelectContent,
@@ -12,37 +14,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { fetchCompanies, fetchComparison } from "@/lib/api";
+import { fetchComparison } from "@/lib/api";
 import { COMPARISON_SECTIONS } from "@/lib/companyFrames";
 import { exportComparisonCsv } from "@/lib/exporters";
 
 
 export default function ComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [companies, setCompanies] = useState([]);
+  const { sourceCompanies: companies, loading: companiesLoading, error: companiesError } = useCompanies({ pageSize: 1000 });
   const [leftCompanyId, setLeftCompanyId] = useState(searchParams.get("c1") || searchParams.get("left") || "");
   const [rightCompanyId, setRightCompanyId] = useState(searchParams.get("c2") || searchParams.get("right") || "");
   const [comparison, setComparison] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [shareState, setShareState] = useState("");
-
-  useEffect(() => {
-    const loadCompanies = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const data = await fetchCompanies();
-        setCompanies(data.items || []);
-      } catch (loadError) {
-        setError(loadError.message || "Unable to load compare options right now.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadCompanies();
-  }, []);
 
   useEffect(() => {
     setLeftCompanyId(searchParams.get("c1") || searchParams.get("left") || "");
@@ -162,7 +147,15 @@ export default function ComparePage() {
       {shareState ? <p className="text-sm text-zinc-600" data-testid="compare-share-state">{shareState}</p> : null}
 
       {loading && !comparison ? <PageState description="Loading company options for comparison." loading testId="compare-loading-state" title="Preparing compare mode" /> : null}
-      {!loading && error ? <PageState actionLabel="Retry" description={error} onAction={runComparison} testId="compare-error-state" title="Comparison is unavailable" /> : null}
+      {companiesLoading && !comparison ? <PageState description="Loading company options for comparison." loading testId="compare-loading-state" title="Preparing compare mode" /> : null}
+      {!companiesLoading && (error || companiesError) ? <PageState actionLabel="Retry" description={error || companiesError} onAction={runComparison} testId="compare-error-state" title="Comparison is unavailable" /> : null}
+
+      <SavedComparisonWorkspaces comparison={comparison} leftCompanyId={leftCompanyId} onLoadWorkspace={(workspace) => {
+        setLeftCompanyId(String(workspace.leftCompanyId));
+        setRightCompanyId(String(workspace.rightCompanyId));
+        setSearchParams({ c1: String(workspace.leftCompanyId), c2: String(workspace.rightCompanyId) });
+        setComparison(workspace.comparison);
+      }} rightCompanyId={rightCompanyId} />
 
       <ComparisonTable comparison={comparison} />
     </div>

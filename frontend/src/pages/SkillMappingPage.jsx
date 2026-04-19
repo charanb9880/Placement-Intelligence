@@ -1,33 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import PageState from "@/components/PageState";
 import SkillMatchPanel from "@/components/SkillMatchPanel";
-import { fetchCompanies, runSkillMatch } from "@/lib/api";
+import useCompanies from "@/hooks/useCompanies";
+import { runSkillMatch } from "@/lib/api";
 
 
 export default function SkillMappingPage() {
-  const [companies, setCompanies] = useState([]);
+  const { allCompanies: companies, loading: pageLoading, error: companiesError } = useCompanies({ filters: { sort_by: "brand_value" }, pageSize: 1000 });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [pageLoading, setPageLoading] = useState(true);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const loadCompanies = async () => {
-      setPageLoading(true);
-      setError("");
-      try {
-        const data = await fetchCompanies({ sortBy: "brand_value" });
-        setCompanies(data.items || []);
-      } catch (loadError) {
-        setError(loadError.message || "Unable to load companies for skill mapping right now.");
-      } finally {
-        setPageLoading(false);
-      }
-    };
-
-    loadCompanies();
-  }, []);
 
   const handleRunSkillMatch = async (payload) => {
     setLoading(true);
@@ -46,8 +29,8 @@ export default function SkillMappingPage() {
     return <PageState description="Loading companies for rule-based skill matching." loading testId="skill-mapping-loading-state" title="Preparing skill mapping" />;
   }
 
-  if (error && !loading && !companies.length) {
-    return <PageState actionLabel="Retry" description={error} onAction={() => window.location.reload()} testId="skill-mapping-error-state" title="Skill mapping is unavailable" />;
+  if ((error || companiesError) && !loading && !companies.length) {
+    return <PageState actionLabel="Retry" description={error || companiesError} onAction={() => window.location.reload()} testId="skill-mapping-error-state" title="Skill mapping is unavailable" />;
   }
 
   return (
