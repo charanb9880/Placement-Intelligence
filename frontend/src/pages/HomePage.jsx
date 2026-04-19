@@ -7,6 +7,7 @@ import CompanyCard from "@/components/CompanyCard";
 import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import usePlacementFilters from "@/hooks/usePlacementFilters";
 import { fetchAnalytics, fetchCompanies, fetchDatasetStatus } from "@/lib/api";
 import { HOME_INSIGHT_FIELDS, VISUALS } from "@/lib/companyFrames";
 
@@ -24,6 +25,7 @@ const MetricCard = ({ label, value, icon: Icon, testId }) => (
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { buildRouteTarget } = usePlacementFilters();
   const [search, setSearch] = useState("");
   const [analytics, setAnalytics] = useState(null);
   const [datasetStatus, setDatasetStatus] = useState(null);
@@ -97,7 +99,7 @@ export default function HomePage() {
                     value={search}
                   />
                 </div>
-                <Button className="h-14 rounded-full bg-[#0055ff] px-8 text-white hover:bg-[#0044cc]" data-testid="home-search-submit-button" onClick={() => navigate(`/explore?search=${encodeURIComponent(search)}`)}>
+                <Button className="h-14 rounded-full bg-[#0055ff] px-8 text-white hover:bg-[#0044cc]" data-testid="home-search-submit-button" onClick={() => navigate(buildRouteTarget("/explore", { search }))}>
                   Explore now <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </div>

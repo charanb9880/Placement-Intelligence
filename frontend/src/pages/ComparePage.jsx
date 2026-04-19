@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Copy, Download, FileText } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import ComparisonTable from "@/components/ComparisonTable";
@@ -12,16 +13,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { fetchCompanies, fetchComparison } from "@/lib/api";
+import { COMPARISON_SECTIONS } from "@/lib/companyFrames";
+import { exportComparisonCsv } from "@/lib/exporters";
 
 
 export default function ComparePage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [companies, setCompanies] = useState([]);
-  const [leftCompanyId, setLeftCompanyId] = useState(searchParams.get("left") || "");
-  const [rightCompanyId, setRightCompanyId] = useState(searchParams.get("right") || "");
+  const [leftCompanyId, setLeftCompanyId] = useState(searchParams.get("c1") || "");
+  const [rightCompanyId, setRightCompanyId] = useState(searchParams.get("c2") || "");
   const [comparison, setComparison] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [shareState, setShareState] = useState("");
 
   useEffect(() => {
     const loadCompanies = async () => {
@@ -40,6 +44,24 @@ export default function ComparePage() {
     loadCompanies();
   }, []);
 
+  useEffect(() => {
+    setLeftCompanyId(searchParams.get("c1") || "");
+    setRightCompanyId(searchParams.get("c2") || "");
+  }, [searchParams]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (leftCompanyId) {
+      params.set("c1", leftCompanyId);
+    }
+    if (rightCompanyId) {
+      params.set("c2", rightCompanyId);
+    }
+    if (params.toString() !== searchParams.toString()) {
+      setSearchParams(params, { replace: true });
+    }
+  }, [leftCompanyId, rightCompanyId]);
+
   const runComparison = async () => {
     if (!leftCompanyId || !rightCompanyId) {
       return;
@@ -56,6 +78,19 @@ export default function ComparePage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (leftCompanyId && rightCompanyId) {
+      runComparison();
+    }
+  }, [leftCompanyId, rightCompanyId]);
+
+  const shareUrl = useMemo(() => {
+    if (!leftCompanyId || !rightCompanyId) {
+      return "";
+    }
+    return `${window.location.origin}/compare?c1=${encodeURIComponent(leftCompanyId)}&c2=${encodeURIComponent(rightCompanyId)}`;
+  }, [leftCompanyId, rightCompanyId]);
 
   return (
     <div className="space-y-8" data-testid="compare-page">
@@ -106,6 +141,23 @@ export default function ComparePage() {
           </Button>
         </div>
       </div>
+
+      <div className="flex flex-wrap gap-3" data-testid="compare-action-row">
+        <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="compare-share-link-button" disabled={!shareUrl} onClick={async () => {
+          await navigator.clipboard.writeText(shareUrl);
+          setShareState("Comparison link copied.");
+        }} variant="outline">
+          <Copy className="mr-2 h-4 w-4" /> Share comparison link
+        </Button>
+        <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="compare-export-button" disabled={!comparison} onClick={() => exportComparisonCsv(comparison, COMPARISON_SECTIONS)} variant="outline">
+          <Download className="mr-2 h-4 w-4" /> Export comparison CSV
+        </Button>
+        <Button className="rounded-full border-zinc-300 bg-white text-zinc-500 hover:bg-zinc-100" data-testid="compare-pdf-placeholder-button" disabled variant="outline">
+          <FileText className="mr-2 h-4 w-4" /> PDF export placeholder
+        </Button>
+      </div>
+
+      {shareState ? <p className="text-sm text-zinc-600" data-testid="compare-share-state">{shareState}</p> : null}
 
       {loading && !comparison ? <PageState description="Loading company options for comparison." loading testId="compare-loading-state" title="Preparing compare mode" /> : null}
       {!loading && error ? <PageState actionLabel="Retry" description={error} onAction={runComparison} testId="compare-error-state" title="Comparison is unavailable" /> : null}

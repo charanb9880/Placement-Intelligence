@@ -12,17 +12,21 @@ import {
 } from "recharts";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { ANALYTICS_SECTIONS } from "@/lib/companyFrames";
 import { buildChartPalette } from "@/lib/formatters";
+import { ANALYTICS_FILTER_MAP } from "@/lib/analytics";
 
 
 const palette = buildChartPalette();
 
 
-export default function AnalyticsCharts({ analytics }) {
+export default function AnalyticsCharts({ activeFilters, analytics, onFilterSelect }) {
   if (!analytics) {
     return null;
   }
+
+  const readChartLabel = (entry) => entry?.label || entry?.payload?.label || entry?.activeLabel;
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-2" data-testid="analytics-charts-grid">
@@ -31,6 +35,8 @@ export default function AnalyticsCharts({ analytics }) {
           ...entry,
           shortLabel: entry.label.length > 14 ? `${entry.label.slice(0, 14)}…` : entry.label,
         }));
+
+        const filterKey = ANALYTICS_FILTER_MAP[section.key];
 
         return (
         <Card className="rounded-[28px] border-zinc-200 bg-white/90 shadow-[0_18px_50px_rgba(15,23,42,0.08)]" data-testid={`analytics-card-${section.key}`} key={section.key}>
@@ -45,11 +51,30 @@ export default function AnalyticsCharts({ analytics }) {
               </div>
             </div>
 
+            {filterKey ? (
+              <div className="flex flex-wrap gap-3" data-testid={`analytics-filter-controls-${section.key}`}>
+                {chartData.slice(0, 5).map((entry) => {
+                  const active = activeFilters?.[filterKey] === entry.label;
+                  return (
+                    <Button
+                      className={`rounded-full border px-4 py-2 text-sm ${active ? "border-zinc-900 bg-zinc-950 text-white" : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100"}`}
+                      data-testid={`analytics-filter-chip-${section.key}-${entry.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                      key={`${section.key}-${entry.label}`}
+                      onClick={() => onFilterSelect(filterKey, entry.label)}
+                      variant="outline"
+                    >
+                      {entry.label} · {entry.value}
+                    </Button>
+                  );
+                })}
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <div className="h-72 min-w-0" data-testid={`analytics-pie-${section.key}`}>
                 <ResponsiveContainer height="100%" minWidth={0} width="100%">
                   <PieChart>
-                    <Pie data={chartData} dataKey="value" nameKey="label" outerRadius={92} innerRadius={52}>
+                    <Pie data={chartData} dataKey="value" nameKey="label" onClick={(entry) => filterKey && onFilterSelect(filterKey, readChartLabel(entry))} outerRadius={92} innerRadius={52}>
                       {chartData.map((entry, entryIndex) => (
                         <Cell fill={palette[entryIndex % palette.length]} key={`${entry.label}-${entryIndex}`} />
                       ))}
@@ -66,7 +91,7 @@ export default function AnalyticsCharts({ analytics }) {
                     <XAxis angle={-18} dataKey="shortLabel" interval={0} textAnchor="end" tick={{ fill: "#71717a", fontSize: 11 }} />
                     <YAxis tick={{ fill: "#71717a", fontSize: 12 }} />
                     <Tooltip />
-                    <Bar dataKey="value" fill={palette[index % palette.length]} radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="value" fill={palette[index % palette.length]} onClick={(entry) => filterKey && onFilterSelect(filterKey, readChartLabel(entry))} radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

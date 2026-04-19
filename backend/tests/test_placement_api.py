@@ -117,3 +117,28 @@ def test_skill_match_returns_fit_gap_and_suggestions(api_client, base_url, first
     assert isinstance(data["result"].get("matched_skills"), list)
     assert isinstance(data["result"].get("skill_gaps"), list)
     assert isinstance(data["result"].get("preparation_suggestions"), list)
+
+
+# Categories and analytics summary endpoints
+def test_categories_summary_returns_tiles(api_client, base_url):
+    response = api_client.get(f"{base_url}/api/categories")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert isinstance(data.get("categories"), list)
+    if data["categories"]:
+        first = data["categories"][0]
+        assert "label" in first
+        assert "count" in first
+
+
+def test_analytics_summary_returns_core_distributions(api_client, base_url):
+    response = api_client.get(f"{base_url}/api/analytics")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert isinstance(data.get("total_companies"), int)
+    assert isinstance(data.get("category_distribution"), list)
+    assert isinstance(data.get("hiring_velocity_distribution"), list)
+    assert isinstance(data.get("profitability_mix"), list)
+    assert isinstance(data.get("work_mode_distribution"), list)

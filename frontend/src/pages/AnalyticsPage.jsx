@@ -1,12 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight } from "lucide-react";
 
+import ActiveFilterChips from "@/components/ActiveFilterChips";
 import AnalyticsCharts from "@/components/AnalyticsCharts";
 import PageState from "@/components/PageState";
-import { fetchAnalytics, fetchDatasetStatus } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { DEFAULT_FILTERS } from "@/context/FilterContext";
+import usePlacementFilters from "@/hooks/usePlacementFilters";
+import { fetchCompanies, fetchDatasetStatus } from "@/lib/api";
+import { buildAnalyticsFromCompanies } from "@/lib/analytics";
 
 
 export default function AnalyticsPage() {
-  const [analytics, setAnalytics] = useState(null);
+  const { buildRouteTarget, filters, updateFilter } = usePlacementFilters();
+  const [companies, setCompanies] = useState([]);
   const [datasetStatus, setDatasetStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -15,8 +22,8 @@ export default function AnalyticsPage() {
     setLoading(true);
     setError("");
     try {
-      const [analyticsData, datasetData] = await Promise.all([fetchAnalytics(), fetchDatasetStatus()]);
-      setAnalytics(analyticsData);
+      const [companyData, datasetData] = await Promise.all([fetchCompanies(filters), fetchDatasetStatus()]);
+      setCompanies(companyData.items || []);
       setDatasetStatus(datasetData);
     } catch (loadError) {
       setError(loadError.message || "Unable to load analytics right now.");
@@ -27,7 +34,13 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     loadAnalytics();
-  }, []);
+  }, [filters]);
+
+  const analytics = useMemo(() => buildAnalyticsFromCompanies(companies), [companies]);
+
+  const handleFilterSelect = (key, value) => {
+    updateFilter(key, filters[key] === value ? DEFAULT_FILTERS[key] : value);
+  };
 
   if (loading) {
     return <PageState description="Loading category, hiring, profitability, and work mode analytics." loading testId="analytics-loading-state" title="Preparing analytics" />;
@@ -64,7 +77,16 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      <AnalyticsCharts analytics={analytics} />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <ActiveFilterChips filters={filters} onClear={(key) => updateFilter(key, DEFAULT_FILTERS[key])} />
+        <Button asChild className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="analytics-open-filtered-explore-button" variant="outline">
+          <a href={buildRouteTarget("/explore")}>
+            Open filtered explorer <ArrowRight className="ml-2 h-4 w-4" />
+          </a>
+        </Button>
+      </div>
+
+      <AnalyticsCharts activeFilters={filters} analytics={analytics} onFilterSelect={handleFilterSelect} />
     </div>
   );
 }

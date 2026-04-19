@@ -1,36 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Download } from "lucide-react";
 
+import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CompanyCard from "@/components/CompanyCard";
 import FilterPanel from "@/components/FilterPanel";
 import PageState from "@/components/PageState";
+import { Button } from "@/components/ui/button";
+import { DEFAULT_FILTERS } from "@/context/FilterContext";
+import usePlacementFilters from "@/hooks/usePlacementFilters";
+import { exportFilteredCompaniesCsv } from "@/lib/exporters";
 import { fetchCompanies } from "@/lib/api";
 
 
-const DEFAULT_FILTERS = {
-  search: "",
-  category: "",
-  focusSector: "",
-  employeeSize: "",
-  profitabilityStatus: "",
-  remoteWorkPolicy: "",
-  hiringVelocity: "",
-  sortBy: "name",
-};
-
-
 export default function ExplorePage() {
-  const [searchParams] = useSearchParams();
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const { activeFilterCount, filters, resetFilters, updateFilter } = usePlacementFilters();
   const [filterOptions, setFilterOptions] = useState({});
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const search = searchParams.get("search") || "";
-    setFilters((previous) => ({ ...previous, search }));
-  }, [searchParams]);
 
   useEffect(() => {
     const loadCompanies = async () => {
@@ -50,11 +37,6 @@ export default function ExplorePage() {
     loadCompanies();
   }, [filters]);
 
-  const activeFilterCount = useMemo(
-    () => Object.entries(filters).filter(([key, value]) => key !== "sortBy" && value).length,
-    [filters],
-  );
-
   return (
     <div className="space-y-8" data-testid="explore-page">
       <div className="max-w-3xl">
@@ -67,19 +49,28 @@ export default function ExplorePage() {
 
       <FilterPanel
         filters={filterOptions}
-        onChange={(key, value) => setFilters((previous) => ({ ...previous, [key]: value }))}
-        onReset={() => setFilters(DEFAULT_FILTERS)}
+        onChange={updateFilter}
+        onReset={resetFilters}
         values={filters}
       />
 
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <ActiveFilterChips filters={filters} onClear={(key) => updateFilter(key, DEFAULT_FILTERS[key])} />
+        <Button className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100" data-testid="explore-export-button" onClick={() => exportFilteredCompaniesCsv(companies)} variant="outline">
+          <Download className="mr-2 h-4 w-4" /> Export filtered company list
+        </Button>
+      </div>
+
       {loading ? <PageState description="Refreshing search results and filter options." loading testId="explore-loading-state" title="Loading companies" /> : null}
-      {!loading && error ? <PageState actionLabel="Try again" description={error} onAction={() => setFilters((previous) => ({ ...previous }))} testId="explore-error-state" title="Explore results could not load" /> : null}
+      {!loading && error ? <PageState actionLabel="Try again" description={error} onAction={() => updateFilter("sort_by", filters.sort_by)} testId="explore-error-state" title="Explore results could not load" /> : null}
 
       {!loading && !error ? <div className="flex items-center justify-between gap-4" data-testid="explore-results-summary">
         <p className="text-sm text-zinc-600">
           Showing <span className="font-medium text-zinc-950">{companies.length}</span> companies with <span className="font-medium text-zinc-950">{activeFilterCount}</span> active filters.
         </p>
       </div> : null}
+
+      {!loading && !error && !companies.length ? <PageState actionLabel="Clear filters" description="No companies match the current decision criteria. Reset the global filters or loosen one dimension." onAction={resetFilters} testId="explore-empty-state" title="No companies match these filters" /> : null}
 
       {!loading && !error ? <div className="grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
         {companies.map((company) => (

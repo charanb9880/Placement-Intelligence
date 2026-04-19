@@ -28,9 +28,8 @@ export default function CompanyFrameSection({ company, section, index }) {
       <div className="relative z-10 grid w-full grid-cols-1 gap-10 lg:grid-cols-[0.9fr_1.1fr]">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.03, duration: 0.35 }}
-          viewport={{ once: true }}
-          whileInView={{ opacity: 1, y: 0 }}
         >
           <Badge className="mb-5 rounded-full border-zinc-300 bg-white/80 px-4 py-2 text-zinc-700" data-testid={`company-frame-badge-${section.id}`} variant="outline">
             <section.icon className="mr-2 h-4 w-4 text-[#0055ff]" /> Frame {index + 1}
@@ -54,9 +53,8 @@ export default function CompanyFrameSection({ company, section, index }) {
 
         <motion.div
           initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.04, duration: 0.35 }}
-          viewport={{ once: true }}
-          whileInView={{ opacity: 1, y: 0 }}
         >
           <Accordion className="rounded-[28px] border border-zinc-200 bg-white/80 px-6" collapsible type="single">
             {sectionValues.map((field) => (

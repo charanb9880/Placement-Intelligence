@@ -15,12 +15,20 @@ export default function CompanyDetailPage() {
   const [highlights, setHighlights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeSectionId, setActiveSectionId] = useState(COMPANY_FRAME_SECTIONS[0].id);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  const getRelativeTop = (container, element) => {
+    const containerBox = container.getBoundingClientRect();
+    const elementBox = element.getBoundingClientRect();
+    return elementBox.top - containerBox.top + container.scrollTop;
+  };
 
   const scrollToSection = (sectionId) => {
     const container = document.querySelector('[data-testid="company-detail-frame-container"]');
     const section = document.getElementById(sectionId);
     if (container && section) {
-      container.scrollTo({ top: section.offsetTop, behavior: "smooth" });
+      container.scrollTo({ top: getRelativeTop(container, section), behavior: "smooth" });
     }
   };
 
@@ -42,6 +50,38 @@ export default function CompanyDetailPage() {
     loadCompany();
   }, [companyId]);
 
+  useEffect(() => {
+    const container = document.querySelector('[data-testid="company-detail-frame-container"]');
+    if (!container || !company) {
+      return undefined;
+    }
+
+    const syncScrollState = () => {
+      const maxScroll = container.scrollHeight - container.clientHeight;
+      const progress = maxScroll <= 0 ? 0 : (container.scrollTop / maxScroll) * 100;
+      setScrollProgress(Math.min(100, Math.max(0, progress)));
+
+      const threshold = container.scrollTop + container.clientHeight * 0.35;
+      let currentSection = COMPANY_FRAME_SECTIONS[0].id;
+      COMPANY_FRAME_SECTIONS.forEach((section) => {
+        const element = document.getElementById(section.id);
+        if (element && getRelativeTop(container, element) <= threshold) {
+          currentSection = section.id;
+        }
+      });
+      setActiveSectionId(currentSection);
+    };
+
+    syncScrollState();
+    container.addEventListener("scroll", syncScrollState);
+    window.addEventListener("resize", syncScrollState);
+
+    return () => {
+      container.removeEventListener("scroll", syncScrollState);
+      window.removeEventListener("resize", syncScrollState);
+    };
+  }, [company]);
+
   if (loading) {
     return <PageState description="Loading the 10-frame company detail experience." loading testId="company-detail-loading-state" title="Preparing company detail" />;
   }
@@ -53,10 +93,19 @@ export default function CompanyDetailPage() {
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[76px_1fr]" data-testid="company-detail-page">
       <aside className="hidden xl:flex xl:justify-center">
-        <div className="sticky top-28 flex h-fit flex-col items-center gap-3 rounded-full border border-zinc-200 bg-white/85 px-2 py-4 shadow-[0_18px_40px_rgba(15,23,42,0.08)]" data-testid="company-detail-sidebar">
+        <div className="sticky top-28 flex h-fit flex-col items-center gap-4 rounded-[28px] border border-zinc-200 bg-white/85 px-3 py-5 shadow-[0_18px_40px_rgba(15,23,42,0.08)]" data-testid="company-detail-sidebar">
+          <div className="w-full rounded-[22px] border border-zinc-200 bg-zinc-50 px-3 py-4 text-center" data-testid="company-detail-progress-card">
+            <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-zinc-500">Progress</p>
+            <p className="mt-2 text-2xl font-medium tracking-tight text-zinc-950">{Math.round(scrollProgress)}%</p>
+            <div className="mx-auto mt-3 flex h-28 w-2 items-end rounded-full bg-zinc-200" data-testid="company-detail-progress-track">
+              <div className="w-full rounded-full bg-[#0055ff] transition-all" data-testid="company-detail-progress-fill" style={{ height: `${Math.max(scrollProgress, 8)}%` }} />
+            </div>
+            <p className="mt-3 text-xs text-zinc-600">{COMPANY_FRAME_SECTIONS.find((section) => section.id === activeSectionId)?.title}</p>
+          </div>
+
           {COMPANY_FRAME_SECTIONS.map((section) => (
             <button
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-zinc-500 transition hover:border-zinc-900 hover:text-zinc-950"
+              className={`flex h-11 w-11 items-center justify-center rounded-full border transition ${activeSectionId === section.id ? "border-zinc-900 bg-zinc-950 text-white" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-900 hover:text-zinc-950"}`}
               data-testid={`company-detail-nav-${section.id}`}
               key={section.id}
               onClick={() => scrollToSection(section.id)}
@@ -102,10 +151,16 @@ export default function CompanyDetailPage() {
           </div>
         </div>
 
+        <div className="rounded-[26px] border border-zinc-200 bg-white/90 px-6 py-5 shadow-[0_18px_40px_rgba(15,23,42,0.08)]" data-testid="company-detail-current-section-banner">
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-zinc-500">Current section</p>
+          <h2 className="mt-2 text-2xl font-medium tracking-tight text-zinc-950">{COMPANY_FRAME_SECTIONS.find((section) => section.id === activeSectionId)?.title}</h2>
+          <p className="mt-2 text-sm text-zinc-600">Scroll or jump between frames while the progress indicator tracks the full company profile journey.</p>
+        </div>
+
         <div className="flex flex-wrap gap-3 xl:hidden" data-testid="company-detail-mobile-nav">
           {COMPANY_FRAME_SECTIONS.map((section, index) => (
             <Button
-              className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100"
+              className={`rounded-full ${activeSectionId === section.id ? "bg-zinc-950 text-white hover:bg-zinc-900" : "border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100"}`}
               data-testid={`company-detail-mobile-button-${section.id}`}
               key={section.id}
               onClick={() => scrollToSection(section.id)}

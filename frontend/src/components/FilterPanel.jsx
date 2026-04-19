@@ -13,11 +13,11 @@ import {
 
 const FILTER_FIELDS = [
   { label: "Category", key: "category", source: "Category" },
-  { label: "Focus Sectors / Industries", key: "focusSector", source: "Focus Sectors / Industries" },
-  { label: "Employee Size", key: "employeeSize", source: "Employee Size" },
-  { label: "Profitability Status", key: "profitabilityStatus", source: "Profitability Status" },
-  { label: "Remote Work Policy", key: "remoteWorkPolicy", source: "Remote Work Policy" },
-  { label: "Hiring Velocity", key: "hiringVelocity", source: "Hiring Velocity" },
+  { label: "Focus Sectors / Industries", key: "focus_sectors", source: "Focus Sectors / Industries" },
+  { label: "Employee Size", key: "employee_size", source: "Employee Size" },
+  { label: "Profitability Status", key: "profitability_status", source: "Profitability Status" },
+  { label: "Remote Work Policy", key: "remote_policy_details", source: "Remote Work Policy" },
+  { label: "Hiring Velocity", key: "hiring_velocity", source: "Hiring Velocity" },
 ];
 
 
@@ -76,7 +76,7 @@ export default function FilterPanel({ filters = {}, values, onChange, onReset })
 
         <div>
           <label className="mb-2 block text-xs font-bold uppercase tracking-[0.24em] text-zinc-500">Sort by</label>
-          <Select onValueChange={(value) => onChange("sortBy", value)} value={values.sortBy}>
+          <Select onValueChange={(value) => onChange("sort_by", value)} value={values.sort_by}>
             <SelectTrigger className="h-12 rounded-2xl border-zinc-200 bg-zinc-50 text-sm" data-testid="filter-select-sort-by">
               <SelectValue placeholder="Sort companies" />
             </SelectTrigger>

@@ -3,6 +3,7 @@ import { Compass, DatabaseZap } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { NAV_ITEMS } from "@/lib/companyFrames";
+import usePlacementFilters from "@/hooks/usePlacementFilters";
 
 
 const linkClasses = ({ isActive }) =>
@@ -14,6 +15,8 @@ const linkClasses = ({ isActive }) =>
 
 
 export default function AppShell({ children }) {
+  const { buildRouteTarget } = usePlacementFilters();
+
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#ffffff_0%,#f7f7f5_40%,#eff3f7_100%)] text-zinc-950">
       <motion.header
@@ -40,7 +43,7 @@ export default function AppShell({ children }) {
                 className={linkClasses}
                 data-testid={`nav-link-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
                 end={item.path === "/"}
-                to={item.path}
+                to={buildRouteTarget(item.path)}
               >
                 {item.label}
               </NavLink>

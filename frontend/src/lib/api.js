@@ -18,6 +18,23 @@ const compactParams = (params) => {
 };
 
 
+const translateCompanyParams = (params) => {
+  const mapping = {
+    focus_sectors: "focusSector",
+    employee_size: "employeeSize",
+    profitability_status: "profitabilityStatus",
+    remote_policy_details: "remoteWorkPolicy",
+    hiring_velocity: "hiringVelocity",
+    sort_by: "sortBy",
+  };
+
+  return Object.entries(params || {}).reduce((accumulator, [key, value]) => {
+    accumulator[mapping[key] || key] = value;
+    return accumulator;
+  }, {});
+};
+
+
 export const fetchDatasetStatus = async () => {
   const { data } = await client.get("/dataset/status");
   return data;
@@ -29,7 +46,7 @@ export const fetchImportPreview = async () => {
 };
 
 export const fetchCompanies = async (params = {}) => {
-  const { data } = await client.get("/companies", { params: compactParams(params) });
+  const { data } = await client.get("/companies", { params: compactParams(translateCompanyParams(params)) });
   return data;
 };
 
