@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 import CompanyCard from "@/components/CompanyCard";
 import FilterPanel from "@/components/FilterPanel";
+import PageState from "@/components/PageState";
 import { fetchCompanies } from "@/lib/api";
 
 
@@ -23,6 +24,8 @@ export default function ExplorePage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [filterOptions, setFilterOptions] = useState({});
   const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const search = searchParams.get("search") || "";
@@ -31,9 +34,17 @@ export default function ExplorePage() {
 
   useEffect(() => {
     const loadCompanies = async () => {
-      const data = await fetchCompanies(filters);
-      setCompanies(data.items || []);
-      setFilterOptions(data.filters || {});
+      setLoading(true);
+      setError("");
+      try {
+        const data = await fetchCompanies(filters);
+        setCompanies(data.items || []);
+        setFilterOptions(data.filters || {});
+      } catch (loadError) {
+        setError(loadError.message || "Unable to load the company explorer right now.");
+      } finally {
+        setLoading(false);
+      }
     };
 
     loadCompanies();
@@ -61,17 +72,20 @@ export default function ExplorePage() {
         values={filters}
       />
 
-      <div className="flex items-center justify-between gap-4" data-testid="explore-results-summary">
+      {loading ? <PageState description="Refreshing search results and filter options." loading testId="explore-loading-state" title="Loading companies" /> : null}
+      {!loading && error ? <PageState actionLabel="Try again" description={error} onAction={() => setFilters((previous) => ({ ...previous }))} testId="explore-error-state" title="Explore results could not load" /> : null}
+
+      {!loading && !error ? <div className="flex items-center justify-between gap-4" data-testid="explore-results-summary">
         <p className="text-sm text-zinc-600">
           Showing <span className="font-medium text-zinc-950">{companies.length}</span> companies with <span className="font-medium text-zinc-950">{activeFilterCount}</span> active filters.
         </p>
-      </div>
+      </div> : null}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
+      {!loading && !error ? <div className="grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
         {companies.map((company) => (
           <CompanyCard company={company} key={company.company_id} />
         ))}
-      </div>
+      </div> : null}
     </div>
   );
 }

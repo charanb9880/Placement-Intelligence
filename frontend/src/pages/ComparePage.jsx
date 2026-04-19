@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import ComparisonTable from "@/components/ComparisonTable";
+import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -19,11 +20,21 @@ export default function ComparePage() {
   const [leftCompanyId, setLeftCompanyId] = useState(searchParams.get("left") || "");
   const [rightCompanyId, setRightCompanyId] = useState(searchParams.get("right") || "");
   const [comparison, setComparison] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const loadCompanies = async () => {
-      const data = await fetchCompanies();
-      setCompanies(data.items || []);
+      setLoading(true);
+      setError("");
+      try {
+        const data = await fetchCompanies();
+        setCompanies(data.items || []);
+      } catch (loadError) {
+        setError(loadError.message || "Unable to load compare options right now.");
+      } finally {
+        setLoading(false);
+      }
     };
 
     loadCompanies();
@@ -34,8 +45,16 @@ export default function ComparePage() {
       return;
     }
 
-    const data = await fetchComparison(leftCompanyId, rightCompanyId);
-    setComparison(data);
+    setLoading(true);
+    setError("");
+    try {
+      const data = await fetchComparison(leftCompanyId, rightCompanyId);
+      setComparison(data);
+    } catch (loadError) {
+      setError(loadError.message || "Comparison could not be generated right now.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -87,6 +106,9 @@ export default function ComparePage() {
           </Button>
         </div>
       </div>
+
+      {loading && !comparison ? <PageState description="Loading company options for comparison." loading testId="compare-loading-state" title="Preparing compare mode" /> : null}
+      {!loading && error ? <PageState actionLabel="Retry" description={error} onAction={runComparison} testId="compare-error-state" title="Comparison is unavailable" /> : null}
 
       <ComparisonTable comparison={comparison} />
     </div>

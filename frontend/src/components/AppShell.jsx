@@ -6,7 +6,7 @@ import { NAV_ITEMS } from "@/lib/companyFrames";
 
 
 const linkClasses = ({ isActive }) =>
-  `rounded-full border px-4 py-2 text-sm transition-colors ${
+  `whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors ${
     isActive
       ? "border-zinc-900 bg-zinc-950 text-white"
       : "border-zinc-200 bg-white/70 text-zinc-600 hover:border-zinc-900 hover:text-zinc-950"
@@ -22,7 +22,7 @@ export default function AppShell({ children }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-10">
+        <div className="mx-auto max-w-7xl px-6 py-5 lg:px-10 xl:grid xl:grid-cols-[220px_minmax(0,1fr)_280px] xl:items-center xl:gap-6">
           <div className="flex items-center gap-3" data-testid="global-brand-lockup">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-200 bg-white shadow-sm">
               <Compass className="h-5 w-5 text-[#0055ff]" />
@@ -33,7 +33,7 @@ export default function AppShell({ children }) {
             </div>
           </div>
 
-          <nav className="flex flex-wrap gap-2" data-testid="global-navigation">
+          <nav className="flex flex-nowrap gap-2 overflow-x-auto xl:justify-center" data-testid="global-navigation">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.path}
@@ -48,7 +48,7 @@ export default function AppShell({ children }) {
           </nav>
 
           <div
-            className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm text-zinc-600"
+            className="mt-4 hidden items-center justify-end gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm text-zinc-600 xl:mt-0 xl:inline-flex"
             data-testid="dataset-mode-indicator"
           >
             <DatabaseZap className="h-4 w-4 text-[#0055ff]" />

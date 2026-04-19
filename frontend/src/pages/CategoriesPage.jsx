@@ -1,16 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 
 import CompanyCard from "@/components/CompanyCard";
+import PageState from "@/components/PageState";
 import { fetchCompanies } from "@/lib/api";
 
 
 export default function CategoriesPage() {
   const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const loadCompanies = async () => {
-      const data = await fetchCompanies();
-      setCompanies(data.items || []);
+      setLoading(true);
+      setError("");
+      try {
+        const data = await fetchCompanies();
+        setCompanies(data.items || []);
+      } catch (loadError) {
+        setError(loadError.message || "Unable to load categories right now.");
+      } finally {
+        setLoading(false);
+      }
     };
 
     loadCompanies();
@@ -23,6 +34,14 @@ export default function CategoriesPage() {
       return { ...groups, [category]: [...existing, company] };
     }, {});
   }, [companies]);
+
+  if (loading) {
+    return <PageState description="Loading the company category clusters." loading testId="categories-loading-state" title="Preparing categories" />;
+  }
+
+  if (error) {
+    return <PageState actionLabel="Retry" description={error} onAction={() => window.location.reload()} testId="categories-error-state" title="Categories could not load" />;
+  }
 
   return (
     <div className="space-y-10" data-testid="categories-page">

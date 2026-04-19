@@ -1,22 +1,41 @@
 import { useEffect, useState } from "react";
 
 import AnalyticsCharts from "@/components/AnalyticsCharts";
+import PageState from "@/components/PageState";
 import { fetchAnalytics, fetchDatasetStatus } from "@/lib/api";
 
 
 export default function AnalyticsPage() {
   const [analytics, setAnalytics] = useState(null);
   const [datasetStatus, setDatasetStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const loadAnalytics = async () => {
+  const loadAnalytics = async () => {
+    setLoading(true);
+    setError("");
+    try {
       const [analyticsData, datasetData] = await Promise.all([fetchAnalytics(), fetchDatasetStatus()]);
       setAnalytics(analyticsData);
       setDatasetStatus(datasetData);
-    };
+    } catch (loadError) {
+      setError(loadError.message || "Unable to load analytics right now.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     loadAnalytics();
   }, []);
+
+  if (loading) {
+    return <PageState description="Loading category, hiring, profitability, and work mode analytics." loading testId="analytics-loading-state" title="Preparing analytics" />;
+  }
+
+  if (error) {
+    return <PageState actionLabel="Retry" description={error} onAction={loadAnalytics} testId="analytics-error-state" title="Analytics could not load" />;
+  }
 
   return (
     <div className="space-y-8" data-testid="analytics-page">

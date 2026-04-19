@@ -3,6 +3,7 @@ import { ArrowRight, Dot } from "lucide-react";
 import { useParams } from "react-router-dom";
 
 import CompanyFrameSection from "@/components/CompanyFrameSection";
+import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { fetchCompany } from "@/lib/api";
 import { COMPANY_FRAME_SECTIONS } from "@/lib/companyFrames";
@@ -12,16 +13,42 @@ export default function CompanyDetailPage() {
   const { companyId } = useParams();
   const [company, setCompany] = useState(null);
   const [highlights, setHighlights] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const loadCompany = async () => {
+  const scrollToSection = (sectionId) => {
+    const container = document.querySelector('[data-testid="company-detail-frame-container"]');
+    const section = document.getElementById(sectionId);
+    if (container && section) {
+      container.scrollTo({ top: section.offsetTop, behavior: "smooth" });
+    }
+  };
+
+  const loadCompany = async () => {
+    setLoading(true);
+    setError("");
+    try {
       const data = await fetchCompany(companyId);
       setCompany(data.company);
       setHighlights(data.highlights);
-    };
+    } catch (loadError) {
+      setError(loadError.message || "Unable to load this company right now.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     loadCompany();
   }, [companyId]);
+
+  if (loading) {
+    return <PageState description="Loading the 10-frame company detail experience." loading testId="company-detail-loading-state" title="Preparing company detail" />;
+  }
+
+  if (error) {
+    return <PageState actionLabel="Retry" description={error} onAction={loadCompany} testId="company-detail-error-state" title="Company detail could not load" />;
+  }
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[76px_1fr]" data-testid="company-detail-page">
@@ -32,7 +59,7 @@ export default function CompanyDetailPage() {
               className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-zinc-500 transition hover:border-zinc-900 hover:text-zinc-950"
               data-testid={`company-detail-nav-${section.id}`}
               key={section.id}
-              onClick={() => document.getElementById(section.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              onClick={() => scrollToSection(section.id)}
               type="button"
             >
               <section.icon className="h-4 w-4" />
@@ -81,7 +108,7 @@ export default function CompanyDetailPage() {
               className="rounded-full border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100"
               data-testid={`company-detail-mobile-button-${section.id}`}
               key={section.id}
-              onClick={() => document.getElementById(section.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              onClick={() => scrollToSection(section.id)}
               variant="outline"
             >
               <Dot className="h-5 w-5 text-[#0055ff]" />

@@ -4,6 +4,7 @@ import { ArrowRight, Database, Layers3, Search, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import CompanyCard from "@/components/CompanyCard";
+import PageState from "@/components/PageState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchAnalytics, fetchCompanies, fetchDatasetStatus } from "@/lib/api";
@@ -27,9 +28,13 @@ export default function HomePage() {
   const [analytics, setAnalytics] = useState(null);
   const [datasetStatus, setDatasetStatus] = useState(null);
   const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const loadHome = async () => {
+  const loadHome = async () => {
+    setLoading(true);
+    setError("");
+    try {
       const [analyticsData, datasetData, companyData] = await Promise.all([
         fetchAnalytics(),
         fetchDatasetStatus(),
@@ -38,10 +43,24 @@ export default function HomePage() {
       setAnalytics(analyticsData);
       setDatasetStatus(datasetData);
       setCompanies(companyData.items || []);
-    };
+    } catch (loadError) {
+      setError(loadError.message || "Unable to load the home experience right now.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     loadHome();
   }, []);
+
+  if (loading) {
+    return <PageState description="Loading company signals, schema stats, and hero insights." loading testId="home-loading-state" title="Preparing the home frames" />;
+  }
+
+  if (error) {
+    return <PageState actionLabel="Retry" description={error} onAction={loadHome} testId="home-error-state" title="Home data could not load" />;
+  }
 
   return (
     <div className="space-y-8">
