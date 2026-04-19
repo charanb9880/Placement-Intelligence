@@ -1,6 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "@/index.css";
+import "@fontsource/manrope/400.css";
+import "@fontsource/manrope/500.css";
+import "@fontsource/outfit/400.css";
+import "@fontsource/outfit/500.css";
 import App from "@/App";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
@@ -9,3 +13,9 @@ root.render(
     <App />
   </React.StrictMode>,
 );
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch(() => null);
+  });
+}

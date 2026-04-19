@@ -1,70 +1,181 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, File, HTTPException, Query, UploadFile
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
+from pydantic import BaseModel, Field
+
+from company_data import (
+    build_filter_options,
+    clear_cache,
+    comparison_highlights,
+    filter_records,
+    get_company_by_id,
+    get_records,
+    get_workbook_overview,
+    has_database_company_table,
+    locate_workbook,
+    save_uploaded_workbook,
+    summarise_records,
+)
+from database import engine, is_database_configured
+from skill_engine import evaluate_skill_match
 
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="Placement Intelligence API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class SkillMatchRequest(BaseModel):
+    company_id: str
+    skills: list[str] | str = Field(default_factory=list)
 
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Placement Intelligence API online"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.get("/dataset/status")
+async def dataset_status():
+    overview = get_workbook_overview()
+    records = await get_records()
+    return {
+        "workbook_path": overview["path"],
+        "available_sheets": overview["sheet_names"],
+        "column_count": len(overview["columns"]),
+        "row_count": len(records),
+        "columns": overview["columns"],
+        "database_configured": is_database_configured(),
+        "database_table_ready": await has_database_company_table(),
+    }
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/import/preview")
+async def import_preview():
+    overview = get_workbook_overview()
+    return {
+        "sheet_name": "Companies",
+        "workbook_path": overview["path"],
+        "sheet_names": overview["sheet_names"],
+        "column_count": len(overview["columns"]),
+        "columns": overview["columns"],
+        "sample_record": overview["records"][0] if overview["records"] else None,
+        "database_configured": is_database_configured(),
+    }
+
+
+@api_router.post("/import/upload")
+async def import_upload(file: UploadFile = File(...)):
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Missing filename")
+
+    if not file.filename.lower().endswith((".xlsx", ".zip")):
+        raise HTTPException(status_code=400, detail="Upload a .xlsx file or a .zip containing .xlsx")
+
+    saved_path = save_uploaded_workbook(file.filename, await file.read())
+    clear_cache()
+    overview = get_workbook_overview()
+    return {
+        "message": "Workbook uploaded successfully",
+        "saved_path": str(saved_path),
+        "sheet_name": "Companies",
+        "column_count": len(overview["columns"]),
+        "row_count": len(overview["records"]),
+    }
+
+
+@api_router.get("/companies")
+async def list_companies(
+    search: str = "",
+    category: str | None = None,
+    focus_sector: str | None = Query(default=None, alias="focusSector"),
+    employee_size: str | None = Query(default=None, alias="employeeSize"),
+    profitability_status: str | None = Query(default=None, alias="profitabilityStatus"),
+    remote_work_policy: str | None = Query(default=None, alias="remoteWorkPolicy"),
+    hiring_velocity: str | None = Query(default=None, alias="hiringVelocity"),
+    sort_by: str = Query(default="name", alias="sortBy"),
+):
+    records = await get_records()
+    filtered_records = filter_records(
+        records,
+        search=search,
+        category=category,
+        focus_sector=focus_sector,
+        employee_size=employee_size,
+        profitability_status=profitability_status,
+        remote_work_policy=remote_work_policy,
+        hiring_velocity=hiring_velocity,
+        sort_by=sort_by,
+    )
+    return {
+        "items": filtered_records,
+        "total": len(filtered_records),
+        "filters": build_filter_options(records),
+        "sort_options": [
+            {"label": "Name", "value": "name"},
+            {"label": "Employee Size", "value": "employee_size"},
+            {"label": "Year-over-Year Growth Rate", "value": "yoy_growth_rate"},
+            {"label": "Brand Value", "value": "brand_value"},
+        ],
+    }
+
+
+@api_router.get("/companies/{company_id}")
+async def get_company(company_id: str):
+    records = await get_records()
+    company = get_company_by_id(records, company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+    return {"company": company, "highlights": comparison_highlights(company)}
+
+
+@api_router.get("/categories")
+async def categories_summary():
+    records = await get_records()
+    return {"categories": summarise_records(records)["category_tiles"]}
+
+
+@api_router.get("/analytics")
+async def analytics_summary():
+    records = await get_records()
+    return summarise_records(records)
+
+
+@api_router.get("/compare")
+async def compare_companies(left_company_id: str, right_company_id: str):
+    records = await get_records()
+    left_company = get_company_by_id(records, left_company_id)
+    right_company = get_company_by_id(records, right_company_id)
+
+    if not left_company or not right_company:
+        raise HTTPException(status_code=404, detail="One or both companies were not found")
+
+    return {
+        "left_company": left_company,
+        "right_company": right_company,
+        "left_highlights": comparison_highlights(left_company),
+        "right_highlights": comparison_highlights(right_company),
+    }
+
+
+@api_router.post("/skill-match")
+async def skill_match(payload: SkillMatchRequest):
+    records = await get_records()
+    company = get_company_by_id(records, payload.company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+
+    return {
+        "company_id": payload.company_id,
+        "company_name": company.get("Company Name"),
+        "result": evaluate_skill_match(company, payload.skills),
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -86,4 +197,5 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    client.close()
+    if engine is not None:
+        await engine.dispose()
