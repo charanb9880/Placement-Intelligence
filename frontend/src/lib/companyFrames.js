@@ -25,6 +25,7 @@ export const NAV_ITEMS = [
   { label: "Skill Mapping", path: "/skill-mapping" },
   { label: "Analytics", path: "/analytics" },
   { label: "Faculty Boards", path: "/faculty/review-boards" },
+  { label: "Research Engine", path: "/research" },
 ];
 
 export const VISUALS = {
@@ -305,6 +306,19 @@ export const COMPANY_FRAME_SECTIONS = [
       "Event Participation",
       "Brand value",
       "Client quality",
+    ],
+  },
+  {
+    id: "hiring-roles",
+    title: "Hiring Intelligence",
+    icon: Sparkles,
+    image: VISUALS.technology,
+    fields: [
+      "Job Roles (InnovX Master)",
+      "Hiring Rounds",
+      "Typical Assessment Questions",
+      "Compensation & Benefits",
+      "Skill Fit Predictors",
     ],
   },
 ];

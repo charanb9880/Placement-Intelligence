@@ -9,10 +9,11 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { formatValue, isUrl } from "@/lib/formatters";
+import { getFieldValue } from "@/lib/fieldMapper";
 
 
 export default function CompanyFrameSection({ company, section, index }) {
-  const sectionValues = section.fields.filter((field) => company?.[field] !== undefined);
+  const sectionValues = section.fields.filter((field) => getFieldValue(company, field) !== null && field !== "Logo");
 
   return (
     <section
@@ -45,7 +46,7 @@ export default function CompanyFrameSection({ company, section, index }) {
             {sectionValues.slice(0, 4).map((field) => (
               <div className="rounded-3xl border border-zinc-200 bg-zinc-50/90 px-5 py-4" data-testid={`company-frame-highlight-${section.id}-${field.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} key={field}>
                 <p className="mb-2 text-xs font-bold uppercase tracking-[0.24em] text-zinc-500">{field}</p>
-                <p className="text-sm leading-relaxed text-zinc-800">{formatValue(company[field])}</p>
+                <p className="text-sm leading-relaxed text-zinc-800">{formatValue(getFieldValue(company, field))}</p>
               </div>
             ))}
           </div>
@@ -68,19 +69,25 @@ export default function CompanyFrameSection({ company, section, index }) {
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="pr-4 text-sm leading-relaxed text-zinc-600" data-testid={`company-frame-accordion-content-${section.id}-${field.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
-                  {isUrl(company[field]) ? (
-                    <a
-                      className="inline-flex items-center gap-2 text-[#0055ff] underline-offset-4 hover:underline"
-                      data-testid={`company-frame-link-${section.id}-${field.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                      href={company[field]}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      <Link2 className="h-4 w-4" />
-                      {company[field]}
-                    </a>
+                  {isUrl(getFieldValue(company, field)) ? (
+                    field === "Logo" ? (
+                      <div className="mt-2 flex h-24 w-24 items-center justify-center rounded-2xl border border-zinc-100 bg-white p-3 shadow-sm">
+                        <img alt="Company Logo" className="h-full w-full object-contain" src={getFieldValue(company, field)} />
+                      </div>
+                    ) : (
+                      <a
+                        className="inline-flex items-center gap-2 text-[#0055ff] underline-offset-4 hover:underline"
+                        data-testid={`company-frame-link-${section.id}-${field.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                        href={getFieldValue(company, field)}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        <Link2 className="h-4 w-4" />
+                        {getFieldValue(company, field)}
+                      </a>
+                    )
                   ) : (
-                    <p>{formatValue(company[field])}</p>
+                    <p>{formatValue(getFieldValue(company, field))}</p>
                   )}
                 </AccordionContent>
               </AccordionItem>

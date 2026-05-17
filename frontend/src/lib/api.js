@@ -66,11 +66,8 @@ export const fetchAnalytics = async () => {
 };
 
 export const fetchComparison = async (leftCompanyId, rightCompanyId) => {
-  const { data } = await client.get("/compare", {
-    params: {
-      left_company_id: leftCompanyId,
-      right_company_id: rightCompanyId,
-    },
+  const { data } = await client.get("/compare", { 
+    params: { left_company_id: leftCompanyId, right_company_id: rightCompanyId } 
   });
   return data;
 };

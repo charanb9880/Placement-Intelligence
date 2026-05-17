@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import useDebouncedValue from "@/hooks/useDebouncedValue";
-import supabase from "@/lib/supabase";
+import { fetchCompanies as apiFetchCompanies } from "@/lib/api";
 
 
 const COMPANY_CACHE_KEY = "public-company-cache";
@@ -93,20 +93,16 @@ export default function useCompanies({ filters = {}, page = 1, pageSize = 24 } =
     const loadCompanies = async () => {
       setLoading(true);
       setError("");
-      const { data, error: supabaseError } = await supabase
-        .from("company")
-        .select("*")
-        .order("company_id", { ascending: true });
-
-      if (supabaseError) {
-        setError(supabaseError.message || "Unable to load companies from Supabase.");
+      try {
+        const response = await apiFetchCompanies({ pageSize: 1000 });
+        const data = response.items || [];
+        memoryCache.set(COMPANY_CACHE_KEY, data);
+        setCompanies(data);
+      } catch (err) {
+        setError(err.message || "Unable to load companies from backend.");
+      } finally {
         setLoading(false);
-        return;
       }
-
-      memoryCache.set(COMPANY_CACHE_KEY, data || []);
-      setCompanies(data || []);
-      setLoading(false);
     };
 
     loadCompanies();

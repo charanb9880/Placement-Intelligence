@@ -1,3 +1,4 @@
+import { getFieldValue } from "./fieldMapper";
 const normalizeValue = (value) => String(value || "").toLowerCase();
 
 
@@ -5,30 +6,32 @@ export const buildCompanyHighlights = (company = {}) => {
   const strengths = [];
   const risks = [];
 
-  if (normalizeValue(company["Brand value"]).includes("high")) {
-    strengths.push(`Brand value: ${company["Brand value"]}`);
+  const getV = (field) => getFieldValue(company, field);
+
+  if (normalizeValue(getV("Brand value")).includes("high")) {
+    strengths.push(`Brand value: ${getV("Brand value")}`);
   }
-  if (normalizeValue(company["Profitability Status"]).includes("profit")) {
-    strengths.push(`Profitability: ${company["Profitability Status"]}`);
+  if (normalizeValue(getV("Profitability Status")).includes("profit")) {
+    strengths.push(`Profitability: ${getV("Profitability Status")}`);
   }
-  if (normalizeValue(company["AI/ML Adoption Level"]).includes("high")) {
-    strengths.push(`Technology adoption: ${company["AI/ML Adoption Level"]}`);
+  if (normalizeValue(getV("AI/ML Adoption Level")).includes("high")) {
+    strengths.push(`Technology adoption: ${getV("AI/ML Adoption Level")}`);
   }
-  if (normalizeValue(company["Learning culture"]).includes("strong")) {
-    strengths.push(`Learning culture: ${company["Learning culture"]}`);
+  if (normalizeValue(getV("Learning culture")).includes("strong")) {
+    strengths.push(`Learning culture: ${getV("Learning culture")}`);
   }
 
-  if (normalizeValue(company["Burnout risk"]).includes("high")) {
-    risks.push(`Burnout risk: ${company["Burnout risk"]}`);
+  if (normalizeValue(getV("Burnout risk")).includes("high")) {
+    risks.push(`Burnout risk: ${getV("Burnout risk")}`);
   }
-  if (normalizeValue(company["Profitability Status"]).includes("not profitable")) {
-    risks.push(`Profitability risk: ${company["Profitability Status"]}`);
+  if (normalizeValue(getV("Profitability Status")).includes("not profitable")) {
+    risks.push(`Profitability risk: ${getV("Profitability Status")}`);
   }
-  if (normalizeValue(company["Customer Concentration Risk"]).includes("yes")) {
-    risks.push(`Customer concentration risk: ${company["Customer Concentration Risk"]}`);
+  if (normalizeValue(getV("Customer Concentration Risk")).includes("yes")) {
+    risks.push(`Customer concentration risk: ${getV("Customer Concentration Risk")}`);
   }
-  if (company["Legal Issues / Controversies"]) {
-    risks.push(`Legal issues / controversies: ${company["Legal Issues / Controversies"]}`);
+  if (getV("Legal Issues / Controversies")) {
+    risks.push(`Legal issues / controversies: ${getV("Legal Issues / Controversies")}`);
   }
 
   return {

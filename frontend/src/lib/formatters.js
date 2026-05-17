@@ -8,6 +8,11 @@ export const formatValue = (value) => {
   }
 
   if (typeof value === "object") {
+    // Check if it's an InnovX-style JSON (with job_role_details)
+    const roles = value.job_role_details || (Array.isArray(value) ? value : null);
+    if (roles && Array.isArray(roles)) {
+      return roles.map(r => r.role_title || r.role_category).filter(Boolean).join(", ") || "Details available in JSON";
+    }
     return JSON.stringify(value);
   }
 
@@ -30,6 +35,29 @@ export const extractPrimaryUrl = (value) => {
 
   return parts[0] || null;
 };
+
+
+export const extractDomain = (url) => {
+  if (!url) return null;
+  try {
+    const cleanUrl = String(url).split(/[;,]/)[0].trim();
+    const parsed = new URL(cleanUrl.startsWith("http") ? cleanUrl : `https://${cleanUrl}`);
+    return parsed.hostname.replace(/^www\./i, "");
+  } catch {
+    return null;
+  }
+};
+
+
+/**
+ * Higher-order utility to get the best possible logo URL.
+ * Extracts the first URL from a composite string and validates it.
+ */
+export function getLogoUrl(value) {
+  const primary = extractPrimaryUrl(value);
+  if (primary && isUrl(primary)) return primary;
+  return null;
+}
 
 
 export const truncate = (value, maxLength = 140) => {

@@ -14,6 +14,7 @@ const SkillMappingPage = lazy(() => import("@/pages/SkillMappingPage"));
 const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage"));
 const CompanyDetailPage = lazy(() => import("@/pages/CompanyDetailPage"));
 const FacultyReviewBoardsPage = lazy(() => import("@/pages/FacultyReviewBoardsPage"));
+const ResearchPage = lazy(() => import("@/pages/ResearchPage"));
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
               <Route element={<AnalyticsPage />} path="/analytics" />
               <Route element={<FacultyReviewBoardsPage />} path="/faculty/review-boards" />
               <Route element={<CompanyDetailPage />} path="/company/:companyId" />
+              <Route element={<ResearchPage />} path="/research" />
             </Routes>
           </Suspense>
         </AppShell>

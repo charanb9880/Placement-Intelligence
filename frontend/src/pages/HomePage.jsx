@@ -40,8 +40,19 @@ export default function HomePage() {
     setLoading(true);
     setError("");
     try {
-      const datasetData = await fetchDatasetStatus();
-      setDatasetStatus(datasetData);
+      // derive stats from companies if needed, or use static placeholders for schema metadata
+      setDatasetStatus({
+        column_count: 163,
+        available_sheets: ["Companies"],
+        database_configured: true,
+        columns: [
+          { name: "Company Name", type: "TEXT" },
+          { name: "Category", type: "TEXT" },
+          { name: "Focus Sectors", type: "TEXT" },
+          { name: "Employee Size", type: "TEXT" },
+          { name: "Annual Revenue", type: "NUMBER" },
+        ]
+      });
     } catch (loadError) {
       setError(loadError.message || "Unable to load the home experience right now.");
     } finally {
